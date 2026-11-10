@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>Cards</h1>
+  <a href="/">Home</a> |
+  <a href="/cards/add">Add Card</a>
+
+  <br><br>
+
+  <table border="1">
+    <tr>
+      <th>Name</th>
+      <th>Game</th>
+      <th>Set</th>
+      <th>Type</th>
+      <th>Rarity</th>
+      <th>Cost</th>
+      <th>Power</th>
+      <th>Price</th>
+      <th>Actions</th>
+    </tr>
+    {% for c in cards %}
+    <tr>
+      <td>{{ c['name'] }}</td>
+      <td>{{ c['game'] }}</td>
+      <td>{{ c['set_name'] }}</td>
+      <td>{{ c['type_name'] }}</td>
+      <td>{{ c['rarity_name'] }}</td>
+      <td>{{ c['cost'] }}</td>
+      <td>{{ c['power'] if c['power'] is not none else '' }}</td>
+      <td>${{ '%.2f'|format(c['price']) }}</td>
+      <td>
+        <a href="/cards/edit/{{ c['card_id'] }}">Edit</a>
+        <form action="/cards/delete/{{ c['card_id'] }}" method="POST" style="display:inline">
+          <button type="submit" onclick="return confirm('Delete this card?')">Delete</button>
+        </form>
+      </td>
+    </tr>
+    {% endfor %}
+  </table>
+
+</body>
+</html>

@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>Card Report</h1>
+  <a href="/">Home</a>
+
+  <br><br>
+
+  <form method="GET">
+    <label>Set</label><br>
+    <select name="set_id">
+      <option value="">-- Any Set --</option>
+      {% for s in sets %}
+      <option value="{{ s['set_id'] }}" {{ 'selected' if request.args.get('set_id') == s['set_id']|string }}>
+        {{ s['name'] }} ({{ s['game'] }})
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <label>Type</label><br>
+    <select name="type_id">
+      <option value="">-- Any Type --</option>
+      {% for t in types %}
+      <option value="{{ t['type_id'] }}" {{ 'selected' if request.args.get('type_id') == t['type_id']|string }}>
+        {{ t['type_name'] }}
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <label>Rarity</label><br>
+    <select name="rarity_id">
+      <option value="">-- Any Rarity --</option>
+      {% for r in rarities %}
+      <option value="{{ r['rarity_id'] }}" {{ 'selected' if request.args.get('rarity_id') == r['rarity_id']|string }}>
+        {{ r['rarity_name'] }}
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <label>Cost range</label><br>
+    <input type="number" name="min_cost" min="0" placeholder="min" value="{{ request.args.get('min_cost', '') }}">
+    to
+    <input type="number" name="max_cost" min="0" placeholder="max" value="{{ request.args.get('max_cost', '') }}"><br><br>
+
+    <label>Price range ($)</label><br>
+    <input type="number" name="min_price" min="0" step="0.01" placeholder="min" value="{{ request.args.get('min_price', '') }}">
+    to
+    <input type="number" name="max_price" min="0" step="0.01" placeholder="max" value="{{ request.args.get('max_price', '') }}"><br><br>
+
+    <button type="submit" name="run" value="1">Run Report</button>
+  </form>
+
+  <br>
+
+  {% if ran %}
+    {% if results %}
+      <p>
+        <b>{{ stats['num_cards'] }}</b> card(s) |
+        avg cost: <b>{{ '%.2f'|format(stats['avg_cost']) }}</b> |
+        avg price: <b>${{ '%.2f'|format(stats['avg_price']) }}</b> |
+        total value: <b>${{ '%.2f'|format(stats['total_value']) }}</b>
+      </p>
+      <table border="1">
+        <tr>
+          <th>Name</th>
+          <th>Game</th>
+          <th>Set</th>
+          <th>Type</th>
+          <th>Rarity</th>
+          <th>Cost</th>
+          <th>Power</th>
+          <th>Price</th>
+        </tr>
+        {% for c in results %}
+        <tr>
+          <td>{{ c['name'] }}</td>
+          <td>{{ c['game'] }}</td>
+          <td>{{ c['set_name'] }}</td>
+          <td>{{ c['type_name'] }}</td>
+          <td>{{ c['rarity_name'] }}</td>
+          <td>{{ c['cost'] }}</td>
+          <td>{{ c['power'] if c['power'] is not none else '' }}</td>
+          <td>${{ '%.2f'|format(c['price']) }}</td>
+        </tr>
+        {% endfor %}
+      </table>
+    {% else %}
+      <p>No cards match those filters.</p>
+    {% endif %}
+  {% endif %}
+
+</body>
+</html>

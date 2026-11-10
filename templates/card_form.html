@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html>
+<body>
+  <h1>{{ 'Edit Card' if card else 'Add Card' }}</h1>
+  <a href="/cards">Back to Cards</a>
+
+  <br><br>
+
+  <form method="POST">
+    <label>Name</label><br>
+    <input type="text" name="name" value="{{ card['name'] if card else '' }}" required><br><br>
+
+    <label>Cost</label><br>
+    <input type="number" name="cost" min="0" value="{{ card['cost'] if card else '' }}" required><br><br>
+
+    <label>Power (optional)</label><br>
+    <input type="number" name="power" value="{{ card['power'] if card and card['power'] is not none else '' }}"><br><br>
+
+    <label>Price ($)</label><br>
+    <input type="number" name="price" min="0" step="0.01" value="{{ card['price'] if card else '' }}" required><br><br>
+
+    <label>Set</label><br>
+    <select name="set_id">
+      <option value="">-- Select Set --</option>
+      {% for s in sets %}
+      <option value="{{ s['set_id'] }}" {{ 'selected' if card and card['set_id'] == s['set_id'] }}>
+        {{ s['name'] }} ({{ s['game'] }})
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <label>Type</label><br>
+    <select name="type_id">
+      <option value="">-- Select Type --</option>
+      {% for t in types %}
+      <option value="{{ t['type_id'] }}" {{ 'selected' if card and card['type_id'] == t['type_id'] }}>
+        {{ t['type_name'] }}
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <label>Rarity</label><br>
+    <select name="rarity_id">
+      <option value="">-- Select Rarity --</option>
+      {% for r in rarities %}
+      <option value="{{ r['rarity_id'] }}" {{ 'selected' if card and card['rarity_id'] == r['rarity_id'] }}>
+        {{ r['rarity_name'] }}
+      </option>
+      {% endfor %}
+    </select><br><br>
+
+    <button type="submit">Save</button>
+  </form>
+
+</body>
+</html>
