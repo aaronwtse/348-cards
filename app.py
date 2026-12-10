@@ -4,9 +4,10 @@ from flask import Flask, render_template, request, redirect, url_for, g
 
 app = Flask(__name__)
 
-# railway 
+#pythonanywhere
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 DB_PATH = os.environ.get('DB_PATH') or os.path.join(
-    os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', '.'), 'cards.db')
+    os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', BASE_DIR), 'cards.db')
 
 # connection
 
@@ -55,7 +56,7 @@ def index():
     return render_template('index.html')
 
 
-# add/edit/delete
+# add/edit/delete cards
 
 @app.route('/cards')
 def cards():
@@ -134,8 +135,6 @@ def report():
     ran = 'run' in request.args
 
     if ran:
-        # Each filter is optional. Only fixed SQL fragments are appended to the
-        # WHERE clause; every user-supplied value goes through a ? placeholder.
         conditions, params = [], []
         a = request.args
 
