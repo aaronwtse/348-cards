@@ -1,11 +1,18 @@
+import os
 import sqlite3
 from flask import Flask, render_template, request, redirect, url_for, g
 
 app = Flask(__name__)
 
+# railway 
+DB_PATH = os.environ.get('DB_PATH') or os.path.join(
+    os.environ.get('RAILWAY_VOLUME_MOUNT_PATH', '.'), 'cards.db')
+
+# connection
+
 def get_db():
     if 'db' not in g:
-        g.db = sqlite3.connect('cards.db')
+        g.db = sqlite3.connect(DB_PATH)
         g.db.row_factory = sqlite3.Row
         g.db.execute('PRAGMA foreign_keys = ON')
     return g.db
@@ -17,16 +24,18 @@ def close_db(error):
     if db is not None:
         db.close()
 
-#dropdown
+
 def lookups(db):
+    """Dropdown data, always read from the database (never hardcoded)."""
     return {
         'sets':     db.execute('SELECT * FROM sets ORDER BY name').fetchall(),
         'types':    db.execute('SELECT * FROM card_types ORDER BY type_name').fetchall(),
         'rarities': db.execute('SELECT * FROM rarities ORDER BY rarity_id').fetchall(),
     }
 
-#pull values
+
 def form_values():
+    """Pull a card's fields out of the submitted form (blank optional -> NULL)."""
     f = request.form
     return (
         f['name'],
@@ -39,12 +48,14 @@ def form_values():
     )
 
 
+# routes
+
 @app.route('/')
 def index():
     return render_template('index.html')
 
 
-#add edit delete
+# add/edit/delete
 
 @app.route('/cards')
 def cards():
@@ -66,11 +77,16 @@ def cards():
 def add_card():
     db = get_db()
     if request.method == 'POST':
-        db.execute('''
-            INSERT INTO cards (name, cost, power, price, set_id, type_id, rarity_id)
-            VALUES (?, ?, ?, ?, ?, ?, ?)
-        ''', form_values())
-        db.commit()
+        try:
+            db.execute('BEGIN')
+            db.execute('''
+                INSERT INTO cards (name, cost, power, price, set_id, type_id, rarity_id)
+                VALUES (?, ?, ?, ?, ?, ?, ?)
+            ''', form_values())
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            raise e
         return redirect(url_for('cards'))
     return render_template('card_form.html', card=None, **lookups(db))
 
@@ -79,12 +95,17 @@ def add_card():
 def edit_card(card_id):
     db = get_db()
     if request.method == 'POST':
-        db.execute('''
-            UPDATE cards
-            SET name=?, cost=?, power=?, price=?, set_id=?, type_id=?, rarity_id=?
-            WHERE card_id=?
-        ''', form_values() + (card_id,))
-        db.commit()
+        try:
+            db.execute('BEGIN')
+            db.execute('''
+                UPDATE cards
+                SET name=?, cost=?, power=?, price=?, set_id=?, type_id=?, rarity_id=?
+                WHERE card_id=?
+            ''', form_values() + (card_id,))
+            db.commit()
+        except Exception as e:
+            db.rollback()
+            raise e
         return redirect(url_for('cards'))
     card = db.execute('SELECT * FROM cards WHERE card_id = ?', (card_id,)).fetchone()
     return render_template('card_form.html', card=card, **lookups(db))
@@ -93,12 +114,17 @@ def edit_card(card_id):
 @app.route('/cards/delete/<int:card_id>', methods=['POST'])
 def delete_card(card_id):
     db = get_db()
-    db.execute('DELETE FROM cards WHERE card_id = ?', (card_id,))
-    db.commit()
+    try:
+        db.execute('BEGIN')
+        db.execute('DELETE FROM cards WHERE card_id = ?', (card_id,))
+        db.commit()
+    except Exception as e:
+        db.rollback()
+        raise e
     return redirect(url_for('cards'))
 
 
-#report
+# report
 
 @app.route('/report')
 def report():
@@ -108,6 +134,8 @@ def report():
     ran = 'run' in request.args
 
     if ran:
+        # Each filter is optional. Only fixed SQL fragments are appended to the
+        # WHERE clause; every user-supplied value goes through a ? placeholder.
         conditions, params = [], []
         a = request.args
 
